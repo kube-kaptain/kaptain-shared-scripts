@@ -1,0 +1,15 @@
+apiVersion: kaptain.org/1.39
+kind: docker-build-dockerfile
+metadata:
+  description: "Kaptain shared scripts packaged as OCI image"
+
+spec:
+  layers:
+    - layer-github-flow-strict:[1.4]
+  main:
+    docker:
+      dockerfile:
+        squash: 'no'  # FROM scratch - no point.
+    hooks:
+      preTaggingTests: .github/bin/run-tests.bash
+      preDockerPrepare: .github/bin/prepare-docker-context.bash

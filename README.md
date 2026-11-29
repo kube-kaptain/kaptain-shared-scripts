@@ -68,9 +68,11 @@ src/scripts/
   lib/                                  # Sourced libraries (not executable)
     token-format.bash                   # Name conversion and reference formatting
     prepare-token-name-and-value.bash   # Token file reading and preparation
+    hash-base32.sh                      # A file's SHA-256 as Base32, for resource name suffixes
+    resource-checksum.bash              # Checksum-marked resource renaming across a tree
   plugins/
     token-name-validators/              # One executable per naming style
-    token-substitution-providers/       # One executable per delimiter style
+    token-substitution-providers/       # One sourced function per delimiter style (not executable)
   util/
     substitute-tokens-from-dir          # Orchestrator for multi-token substitution
 ```

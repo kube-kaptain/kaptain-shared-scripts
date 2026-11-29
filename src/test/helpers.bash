@@ -50,6 +50,21 @@ PLUGINS_DIR="$STAGED_SCRIPTS_DIR/plugins"
 # shellcheck disable=SC1090
 source "$LIB_DIR/log.bash"
 
+# Dump BATS result to a log file in a subdirectory.
+# Usage: call from teardown() - no arguments needed.
+dump_bats_result() {
+  local file_base test_dir
+  file_base=$(basename "${BATS_TEST_FILENAME:-unknown.bats}" .bats)
+  test_dir="${TEST_TARGET_DIR}/${file_base}/${BATS_TEST_NAME:-unknown}"
+  mkdir -p "${test_dir}"
+  {
+    echo "test: ${BATS_TEST_NAME:-unknown}"
+    echo "status: ${status:-N/A}"
+    echo "--- output ---"
+    echo "${output:-}"
+  } > "${test_dir}/bats-result.log"
+}
+
 # Counter for unique directory names within a test file
 _TEST_DIR_COUNTER=0
 
