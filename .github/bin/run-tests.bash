@@ -4,7 +4,8 @@
 #
 # run-tests.bash - Run all tests for kaptain-shared-lib-scripts
 #
-# Uses BATS (Bash Automated Testing System) either locally or via Docker
+# Uses BATS (Bash Automated Testing System) on the machine it runs on,
+# installing it with apt where it is missing
 #
 set -euo pipefail
 
@@ -44,14 +45,16 @@ run_local() {
   bats src/test/*.bats
 }
 
-# Run tests with Docker
-run_docker() {
-  log_info "Running tests with Docker (bats/bats:1.13.0)"
-  docker run --rm \
-    -v "$(pwd):/workspace" \
-    -w /workspace \
-    "bats/bats:1.13.0" \
-    --tap src/test/*.bats
+# Install BATS where it is missing and apt can provide it, which is a CI
+# runner. The tests use the tools of the machine they run on, yq for one, so
+# they are not run inside a BATS image, which has none of them.
+install_bats() {
+  if ! command -v apt-get &>/dev/null; then
+    log_error "BATS not available. Install with: brew install bats-core (macOS) or apt-get install bats (Ubuntu)."
+    exit 1
+  fi
+  log_info "Installing BATS"
+  sudo apt-get update -qq && sudo apt-get install -y -qq bats
 }
 
 # Check all scripts are executable
@@ -69,6 +72,10 @@ check_executables() {
     for file in $glob; do
       # Skip markdown files - they're documentation, not scripts
       [[ "$file" == *.md ]] && continue
+      # Skip the token-substitution-providers plugin dir - these are
+      # sourced libs, not executable plugins. Checked by
+      # check_sourced_not_executable instead.
+      [[ "$file" == *"/plugins/token-substitution-providers/"* ]] && continue
       [[ -f "$file" ]] && scripts+=("$file")
     done
   done
@@ -102,10 +109,13 @@ check_sourced_not_executable() {
   local sourced_files=()
   local globs=(
     "src/scripts/lib/*"
+    "src/scripts/plugins/token-substitution-providers/*"
   )
 
   for glob in "${globs[@]}"; do
     for file in $glob; do
+      # Skip markdown docs
+      [[ "$file" == *.md ]] && continue
       [[ -f "$file" ]] && sourced_files+=("$file")
     done
   done
@@ -274,14 +284,14 @@ LOG
   run_shellcheck
 
   # Run BATS tests
-  if has_bats; then
-    run_local
-  elif has_docker; then
-    run_docker
-  else
-    log_error "Neither BATS nor Docker available. Cannot run tests."
+  if ! command -v yq &>/dev/null; then
+    log_error "yq 4 not available. The resource checksum tests need it."
     exit 1
   fi
+  if ! has_bats; then
+    install_bats
+  fi
+  run_local
 
   log_info "All tests passed!"
 }
